@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universal Sound Studio</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap');
+        :root {
+            --primary-color: #ffffff; /* White (Text/Accent in Dark Mode) */
+            --secondary-color: #000000; /* Black (Background in Dark Mode) */
+            --text-color: var(--primary-color);
+            --bg-color: var(--secondary-color);
+        }
+        body {
+            font-family: 'Space Mono', monospace;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            transition: background-color 0.5s, color 0.5s;
+            overflow-x: hidden; /* Prevent horizontal scroll from background effects */
+        }
+
+        /* Light Mode */
+        body.light-mode {
+            --primary-color: #000000; /* Black (Text/Accent in Light Mode) */
+            --secondary-color: #f0f0f0; /* Very light gray background for visible white elements */
+            --text-color: var(--primary-color);
+            --bg-color: var(--secondary-color);
+        }
+
+        /* --- Dynamic Background --- */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1; 
+            pointer-events: none;
+            background: transparent;
+            transition: opacity 0.5s;
+        }
+
+        /* Dark Mode - Fewer Stars/Falling Universe */
+        body:not(.light-mode)::before {
+            background-image: radial-gradient(white 1px, transparent 1px), radial-gradient(white 1px, transparent 1px);
+            background-size: 150px 150px, 300px 300px; /* Adjusted size for less density */
+            background-position: 0 0, 25px 25px;
+            animation: star-field 60s linear infinite, star-blink 5s infinite alternate;
+        }
+
+        @keyframes star-field {
+            from { background-position: 0 0, 25px 25px; }
+            to { background-position: 100% 100%, 125% 125%; } /* Simulates movement */
+        }
+
+        @keyframes star-blink {
+            0%, 100% { opacity: 0.9; }
+            50% { opacity: 0.5; }
+        }
+
+        /* Light Mode - White Meteoroid Streaks */
+        body.light-mode::before {
+            /* White streaks visible against light gray background */
+            background-image: linear-gradient(to right, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, 0.8) 50%, rgba(255, 255, 255, 0) 100%);
+            background-size: 500% 500%;
+            animation: meteor-shower 15s linear infinite;
+        }
+
+        @keyframes meteor-shower {
+            0% { background-position: 0% 50%; }
+            100% { background-position: 100% 50%; }
+        }
+
+        /* --- Navigation Link Underline --- */
+        .nav-link::after {
+            content: '';
+            display: block;
+            width: 0;
+            height: 2px;
+            background: var(--primary-color);
+            transition: width 0.3s ease-in-out;
+            margin-top: 2px;
+        }
+        .nav-link:hover::after, .nav-link.active::after {
+            width: 100%;
+        }
+
+        /* --- Text Glow on Hover Animation --- */
+        .glow-on-hover {
+            transition: text-shadow 0.3s ease-in-out;
+        }
+        .glow-on-hover:hover {
+            text-shadow: 0 0 4px var(--primary-color), 0 0 8px rgba(255, 255, 255, 0.5);
+        }
+
+        /* --- Button Style --- */
+        .btn-style {
+            background-color: var(--primary-color);
+            color: var(--secondary-color);
+            border: 1px solid var(--primary-color);
+            padding: 8px 16px;
+            text-transform: uppercase;
+            font-weight: 700;
+            transition: all 0.2s ease-in-out;
+            box-shadow: 2px 2px 0px var(--primary-color);
+        }
+        .btn-style:hover {
+            background-color: var(--bg-color);
+            color: var(--primary-color);
+            box-shadow: 4px 4px 0px var(--primary-color);
+        }
+
+        /* --- Admin switch style --- */
+        #admin-controls-style {
+            border-color: var(--primary-color);
+        }
+        .toggle-switch-input:checked + .toggle-switch-slider {
+            background-color: var(--primary-color) !important;
+        }
+        .toggle-switch-input:checked + .toggle-switch-slider::before {
+            transform: translateX(20px);
+            background-color: var(--secondary-color) !important;
+        }
+        #toggle-switch-slider-style {
+            background-color: var(--text-color); 
+            border: 1px solid var(--primary-color);
+        }
+        #toggle-switch-dot-style {
+            background-color: var(--secondary-color);
+        }
+
+
+        /* --- Glitch Effect CSS --- */
+        #glitch-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 100;
+            pointer-events: none;
+            opacity: 0;
+            background-color: transparent; 
+        }
+        .glitch-active {
+            opacity: 0.9 !important;
+            animation: glitch-anim 0.3s 1;
+        }
+        /* Aggressive Glitch keyframes */
+        @keyframes glitch-anim {
+            0% { 
+                transform: translate(0); 
+                clip-path: inset(0); 
+                background-color: var(--primary-color); 
+            }
+            15% { 
+                transform: translate(-10px, 0); 
+                clip-path: inset(5% 0 85% 0); 
+                background-color: cyan; 
+            }
+            30% { 
+                transform: translate(10px, 0); 
+                clip-path: inset(25% 0 65% 0); 
+                background-color: red; 
+            }
+            45% { 
+                transform: translate(-5px, 5px); 
+                clip-path: inset(40% 0 50% 0); 
+                background-color: var(--primary-color); 
+            }
+            60% { 
+                transform: translate(5px, -5px); 
+                clip-path: inset(60% 0 30% 0); 
+                background-color: cyan; 
+            }
+            75% { 
+                transform: translate(-2px, 2px); 
+                clip-path: inset(75% 0 15% 0); 
+                background-color: red; 
+            }
+            100% { 
+                transform: translate(0); 
+                clip-path: inset(0); 
+                background-color: transparent; 
+            }
+        }
+
+        /* --- Aggressive Text Glitch (Home Page Enhancement) --- */
+        @keyframes glitch-text-active {
+            0% { transform: translate(0); color: var(--text-color); }
+            10% { transform: translate(-1px, 1px); color: cyan; }
+            20% { transform: translate(1px, -1px); color: red; }
+            30% { transform: translate(-2px, 2px); color: var(--text-color); }
+            40% { transform: translate(2px, -2px); color: cyan; }
+            50% { transform: translate(-1px, 0); color: red; }
+            60% { transform: translate(0, 1px); color: var(--text-color); }
+            70% { transform: translate(1px, 0); color: cyan; }
+            80% { transform: translate(0, -1px); color: red; }
+            100% { transform: translate(0); color: var(--text-color); }
+        }
+        .glitch-text-loop {
+            animation: glitch-text-active 1.5s infinite step-end;
+            display: inline-block; 
+        }
+
+        /* --- New: Hologram Flicker Animation for Title on Hover --- */
+        .hologram-flicker {
+            position: relative;
+            display: inline-block;
+            transition: color 0.1s;
+        }
+
+        .hologram-flicker:hover::after,
+        .hologram-flicker:hover::before {
+            content: attr(data-text); /* Use data-text attribute to carry the text */
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.8;
+            animation: flicker-displacement 0.1s infinite alternate;
+        }
+
+        .hologram-flicker:hover::before {
+            color: cyan;
+            z-index: -1;
+            clip-path: inset(20% 0 40% 0);
+        }
+
+        .hologram-flicker:hover::after {
+            color: red;
+            z-index: -2;
+            clip-path: inset(60% 0 20% 0);
+        }
+
+        @keyframes flicker-displacement {
+            0% { transform: translate(0, 0); opacity: 0.7; }
+            20% { transform: translate(-1px, 1px); opacity: 0.9; }
+            40% { transform: translate(1px, -1px); opacity: 0.8; }
+            60% { transform: translate(-2px, 0); opacity: 1; }
+            80% { transform: translate(2px, 2px); opacity: 0.6; }
+            100% { transform: translate(0, 0); opacity: 0.7; }
+        }
+
+
+        /* --- Scroll Reveal (Pop-up Animation) --- */
+        .scroll-reveal {
+            opacity: 0;
+            transform: translateY(20px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .scroll-reveal.revealed {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- Aggressive Page Transition Animations --- */
+        @keyframes page-exit {
+            0% { opacity: 1; transform: scale(1); }
+            100% { opacity: 0; transform: scale(0.9) translateY(-20px); } 
+        }
+        @keyframes page-enter {
+            0% { opacity: 0; transform: scale(1.1) translateY(20px); } 
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-page-exit {
+            animation: page-exit 0.2s ease-out forwards; 
+        }
+        .animate-page-enter {
+            animation: page-enter 0.4s ease-out forwards; 
+        }
+
+        /* Custom style for the nested title line: Added distance */
+        .nested-title {
+            font-size: 0.6em; /* Smaller size relative to H1 */
+            opacity: 0.7;
+            display: block;
+            margin-top: 5px; /* Increased distance from main title */
+            letter-spacing: 0.3em;
+            text-transform: lowercase;
+            color: var(--text-color); /* Ensure text color respects the mode */
+        }
+        /* Increased spacing after the header container */
+        #main-title-container {
+            padding-bottom: 20px;
+        }
+        /* Apply theme styles to message box content */
+        #message-content {
+            background-color: var(--primary-color); 
+            color: var(--secondary-color); 
+            border-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+
+    <!-- Glitch Overlay Element -->
+    <div id="glitch-overlay"></div>
+
+    <!-- Notification/Message Box -->
+    <div id="message-box" class="fixed top-0 left-0 w-full z-50 transition-all duration-300 transform -translate-y-full">
+        <div id="message-content" class="max-w-md mx-auto mt-4 p-4 text-center rounded-lg shadow-xl border font-bold"></div>
+    </div>
+
+    <!-- Main Application Container -->
+    <div id="app" class="max-w-5xl mx-auto">
+        
+        <!-- Header & Title -->
+        <header class="text-center mb-12">
+            <h1 id="main-title-container" 
+                class="inline-block cursor-pointer glow-on-hover" 
+                onclick="navigateTo('home')"
+            >
+                <!-- Main Title with Hologram Flicker effect -->
+                <span id="main-title" 
+                    class="text-3xl md:text-5xl font-bold uppercase tracking-widest text-invert hologram-flicker" 
+                    data-text="UNIVERSAL SOUND STUDIO"
+                >UNIVERSAL SOUND STUDIO</span>
+                
+                <!-- Nested smaller text with increased distance -->
+                <span class="nested-title block italic">The universe is next level artist</span>
+            </h1>
+        </header>
+
+        <!-- Navigation & Admin Toggle -->
+        <nav class="flex flex-col md:flex-row justify-center items-center space-y-4 md:space-y-0 md:space-x-8 mb-16 text-lg">
+            <a href="#" class="nav-link glow-on-hover" data-view="demo">DEMO TIME</a>
+            <a href="#" class="nav-link glow-on-hover" data-view="contact">COMMUNICATION</a>
+            <a href="#" class="nav-link glow-on-hover" data-view="artist">ARTIST</a>
+            <a href="#" class="nav-link glow-on-hover" data-view="releases">RELEASES</a>
+            
+            <!-- Mode Toggle Button -->
+            <button id="mode-toggle" class="p-2 border rounded-full transition duration-300 hover:opacity-70" onclick="toggleMode()">
+                <span id="mode-icon">☀︎</span>
+            </button>
+
+            <!-- Admin Toggle -->
+            <div id="admin-controls" class="flex items-center space-x-2 border p-2 rounded-full hidden" id="admin-controls-style">
+                <span class="text-xs">User ID: <span id="user-id" class="text-sm font-bold"></span></span>
+                <label class="flex items-center cursor-pointer relative">
+                    <input type="checkbox" id="admin-mode-toggle" class="sr-only toggle-switch-input">
+                    <div class="toggle-switch-slider h-6 w-11 rounded-full shadow-inner transition duration-200 ease-in-out" id="toggle-switch-slider-style">
+                        <div class="dot absolute left-0.5 top-0.5 h-5 w-5 rounded-full shadow transition duration-200 ease-in-out" id="toggle-switch-dot-style"></div>
+                    </div>
+                </label>
+                <span class="text-xs font-bold" id="admin-status">VIEWER</span>
+            </div>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main id="content-area" class="min-h-[50vh] pb-16"></main>
+
+        <!-- New Footer Section -->
+        <footer class="text-center py-8 border-t text-xs" style="border-color: var(--primary-color);">
+            <p class="mb-1">&copy; 2025 Rights goes to Universal Sound Studio</p>
+            <p>
+                <a href="mailto:soundstudiouniversal@gmail.com" class="glow-on-hover transition duration-300 hover:opacity-70">
+                    E-mail: soundstudiouniversal@gmail.com
+                </a>
+            </p>
+        </footer>
+    </div>
+    
+    <!-- Tailwind Configuration (must remain inline for theme extension) -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'black': '#000000',
+                        'white': '#ffffff',
+                    },
+                    keyframes: {
+                        'fade-in': {
+                            '0%': { opacity: 0, transform: 'translateY(10px)' },
+                            '100%': { opacity: 1, transform: 'translateY(0)' },
+                        },
+                    },
+                    animation: {
+                        'fade-in': 'fade-in 0.8s ease-out',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- JavaScript Logic -->
+    <script type="module">
+        // Firebase Imports
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, setPersistence, browserLocalPersistence } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, addDoc, setDoc, updateDoc, deleteDoc, onSnapshot, collection, query, where, getDocs, serverTimestamp, setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Global Variables (Provided by the Canvas environment)
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+
+        // Global Firebase and App State
+        let app;
+        let db;
+        let auth;
+        let userId = null;
+        let isAdminMode = false;
+        let isAuthReady = false;
+        let currentView = 'home';
+
+        // --- Navigation function exposed globally (via window) ---
+        window.navigateTo = function(viewName) {
+            const contentArea = document.getElementById('content-area');
+            const navLinks = document.querySelectorAll('.nav-link');
+
+            // 1. Trigger the visual glitch/flash effect
+            triggerGlitchEffect(); 
+            
+            // 2. Start the page exit animation
+            contentArea.classList.add('animate-page-exit');
+
+            // 3. Wait for exit animation to finish before rendering new content
+            setTimeout(() => {
+                // Clear exit and enter animations classes
+                contentArea.classList.remove('animate-page-exit', 'animate-page-enter');
+                
+                // Update active navigation link
+                navLinks.forEach(link => {
+                    link.classList.remove('active');
+                    if (link.dataset.view === viewName) {
+                        link.classList.add('active');
+                    }
+                });
+
+                // 4. Render the new view content with the enter animation
+                renderView(viewName);
+            }, 200); // Matches the page-exit animation duration (0.2s)
+        }
+
+        // --- Mode and Glitch Handlers ---
+
+        window.toggleMode = function() {
+            document.body.classList.toggle('light-mode');
+            const isLightMode = document.body.classList.contains('light-mode');
+            document.getElementById('mode-icon').textContent = isLightMode ? '☾' : '☀︎';
+            localStorage.setItem('colorMode', isLightMode ? 'light' : 'dark');
+            showMessage(`Switched to ${isLightMode ? 'Light' : 'Dark'} Mode.`, 'info');
+        }
+
+        function loadMode() {
+            const savedMode = localStorage.getItem('colorMode');
+            if (savedMode === 'light') {
+                document.body.classList.add('light-mode');
+                document.getElementById('mode-icon').textContent = '☾';
+            } else {
+                document.getElementById('mode-icon').textContent = '☀︎';
+            }
+        }
+
+        function triggerGlitchEffect() {
+            const overlay = document.getElementById('glitch-overlay');
+            overlay.classList.add('glitch-active');
+            setTimeout(() => {
+                overlay.classList.remove('glitch-active');
+            }, 300); // Duration matches CSS animation length
+        }
+
+
+        // --- Scroll Reveal Handler ---
+
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('revealed');
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, {
+            threshold: 0.1, 
+            rootMargin: '0px 0px -50px 0px'
+        });
+
+        function setupScrollReveal() {
+            document.querySelectorAll('.scroll-reveal').forEach(element => {
+                element.classList.remove('revealed'); 
+                observer.observe(element);
+            });
+        }
+
+
+        // --- Utility Functions ---
+
+        /**
+         * Displays a temporary notification message on the screen.
+         * @param {string} message The text to display.
+         * @param {string} type 'success', 'error', or 'info'.
+         */
+        function showMessage(message, type = 'info') {
+            const box = document.getElementById('message-box');
+            const content = document.getElementById('message-content');
+            
+            content.textContent = message;
+
+            // Apply styles dynamically based on current mode and type
+            const isLightMode = document.body.classList.contains('light-mode');
+            const primary = isLightMode ? '#000000' : '#ffffff';
+            const secondary = isLightMode ? '#f0f0f0' : '#000000';
+
+            content.className = 'max-w-md mx-auto mt-4 p-4 text-center rounded-lg shadow-xl font-bold border';
+            content.style.borderColor = primary;
+            content.style.backgroundColor = primary;
+            content.style.color = secondary;
+
+            if (type === 'error') {
+                content.style.backgroundColor = 'red';
+                content.style.color = 'white';
+                content.style.borderColor = 'red';
+            }
+
+            // Show the box
+            box.classList.remove('-translate-y-full');
+            box.classList.add('translate-y-0');
+
+            // Hide after 4 seconds
+            setTimeout(() => {
+                box.classList.add('-translate-y-full');
+                box.classList.remove('translate-y-0');
+            }, 4000);
+        }
+
+        /**
+         * Generates the path for admin-editable data (Artists/Releases).
+         * @param {string} collectionName e.g., 'roster' or 'releases'.
+         * @returns {string} The full Firestore path.
+         */
+        function getAdminDataPath(collectionName) {
+            if (!userId) return null;
+            return `artifacts/${appId}/users/${userId}/${collectionName}`;
+        }
+
+        /**
+         * Generates the path for public user submissions (Demos/Contacts).
+         * @param {string} collectionName e.g., 'demo_submissions' or 'contact_messages'.
+         * @returns {string} The full Firestore path.
+         */
+        function getPublicDataPath(collectionName) {
+            return `artifacts/${appId}/public/data/${collectionName}`;
+        }
+
+
+        // --- Firebase Initialization & Authentication ---
+
+        async function initializeAppAndAuth() {
+            if (!firebaseConfig) {
+                console.error("Firebase configuration is missing.");
+                showMessage("Firebase setup failed. Configuration is missing.", 'error');
+                return;
+            }
+            
+            setLogLevel('debug');
+
+            try {
+                app = initializeApp(firebaseConfig);
+                db = getFirestore(app);
+                auth = getAuth(app);
+
+                // Set persistence to local to keep the session
+                await setPersistence(auth, browserLocalPersistence);
+
+                // Handle sign-in using the custom token or anonymously
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                
+                onAuthStateChanged(auth, (user) => {
+                    if (user) {
+                        userId = user.uid;
+                        document.getElementById('user-id').textContent = userId.substring(0, 8) + '...';
+                        document.getElementById('admin-controls').classList.remove('hidden');
+                        isAuthReady = true;
+                        console.log("Authentication successful. User ID:", userId);
+                        navigateTo('home');
+                    } else {
+                        userId = crypto.randomUUID(); 
+                        isAuthReady = true;
+                        navigateTo('home');
+                    }
+                });
+
+            } catch (error) {
+                console.error("Firebase initialization or authentication failed:", error);
+                showMessage(`Authentication Error: ${error.code}`, 'error');
+                isAuthReady = true;
+                navigateTo('home');
+            }
+        }
+
+
+        // --- Navigation and View Rendering ---
+
+        function renderView(viewName) {
+            currentView = viewName;
+            const contentArea = document.getElementById('content-area');
+
+            contentArea.innerHTML = '';
+            
+            switch (viewName) {
+                case 'demo':
+                    renderDemoTime();
+                    break;
+                case 'contact':
+                    renderCommunication();
+                    break;
+                case 'artist':
+                    renderArtists();
+                    break;
+                case 'releases':
+                    renderReleases();
+                    break;
+                case 'home':
+                default:
+                    renderHome();
+                    break;
+            }
+            contentArea.classList.add('animate-page-enter');
+            setTimeout(setupScrollReveal, 100); 
+        }
+
+        // --- View Implementations ---
+
+        function renderHome() {
+            const contentArea = document.getElementById('content-area');
+            contentArea.innerHTML = `
+                <div class="text-center py-20 scroll-reveal">
+                    <h2 class="text-4xl md:text-6xl font-extrabold uppercase mb-6 leading-tight">
+                        <span class="glitch-text-loop">THE NEXT SOUND.</span>
+                    </h2>
+                    <p class="text-xl italic text-gray-400">
+                        The universe is dedicated to amplifying raw, innovative talent across the globe.
+                    </p>
+                    <button onclick="navigateTo('demo')" class="mt-12 btn-style text-lg">
+                        DEMO TIME
+                    </button>
+                    <div class="mt-16 text-xs text-gray-700">
+                        <p>Currently running on secure, authenticated Firebase platform.</p>
+                        <p>User ID: ${userId || 'Connecting...'}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDemoTime() {
+            const contentArea = document.getElementById('content-area');
+            contentArea.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8 uppercase border-b pb-2 scroll-reveal" style="border-color: var(--primary-color);">DEMO TIME // Submit Your Track</h2>
+                <p class="mb-6 max-w-2xl mx-auto scroll-reveal" style="color: var(--text-color); opacity: 0.7;">Please submit your track using either a file upload **OR** a streaming link below.</p>
+                <form id="demo-submission-form" class="space-y-6 max-w-2xl mx-auto p-6 border rounded-lg scroll-reveal" style="border-color: var(--primary-color);">
+                    <div>
+                        <label for="artist-name" class="block text-sm font-medium mb-1 glow-on-hover">Artist Name</label>
+                        <input type="text" id="artist-name" name="artist-name" required class="w-full p-3 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                    </div>
+                    
+                    <div class="p-4 border rounded-lg" style="border-color: var(--primary-color); background-color: var(--bg-color);">
+                        <label class="block text-sm font-bold mb-2">1. Upload WAV or MP3 (Preferred)</label>
+                        <p class="text-sm italic text-yellow-400 mb-2">
+                            *FILE UPLOAD WARNING*: Direct file content **cannot be stored** persistently in this secure online environment. We only receive the filename. Please use the SoundCloud link if a file transfer method (like WeTransfer) is not specified in your message.
+                        </p>
+                        <input type="file" id="track-file" name="track-file" accept=".wav,.mp3" class="w-full p-2 mt-2" style="border: 1px dashed var(--primary-color);">
+                    </div>
+
+                    <div class="relative">
+                        <div class="absolute -top-3 left-4 bg-transparent px-2 text-sm font-bold" style="color: var(--primary-color);">OR</div>
+                        <hr class="border-t" style="border-color: var(--primary-color); opacity: 0.5;">
+                    </div>
+
+
+                    <div>
+                        <label for="soundcloud-link" class="block text-sm font-medium mb-1 glow-on-hover">2. SoundCloud Demo Link (Private Link Preferred)</label>
+                        <input type="url" id="soundcloud-link" name="soundcloud-link" class="w-full p-3 focus:outline-none focus:ring-1 rounded-none" placeholder="e.g., https://soundcloud.com/user/track-name/s-secret-code" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                    </div>
+                    <div>
+                        <label for="song-message" class="block text-sm font-medium mb-1 glow-on-hover">Message About The Song (Genre, Story, Context)</label>
+                        <textarea id="song-message" name="song-message" rows="4" required class="w-full p-3 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);"></textarea>
+                    </div>
+                    <button type="submit" class="btn-style w-full mt-4">SUBMIT DEMO</button>
+                </form>
+            `;
+
+            document.getElementById('demo-submission-form').addEventListener('submit', handleDemoSubmission);
+        }
+
+        async function handleDemoSubmission(event) {
+            event.preventDefault();
+            if (!isAuthReady) return showMessage("App is still connecting to the server. Please wait.", 'info');
+
+            const form = event.target;
+            const soundcloudLink = form.elements['soundcloud-link'].value;
+            const trackFile = form.elements['track-file'].files[0];
+
+            if (!soundcloudLink && !trackFile) {
+                return showMessage("Submission failed: Please provide either a SoundCloud Link OR select a file to upload.", 'error');
+            }
+
+            const fileName = trackFile ? trackFile.name : 'N/A';
+            
+            // NOTE: 'artist-email' field is missing from the HTML form in renderDemoTime, using a placeholder/omitting it for safety.
+            const emailValue = ''; 
+            
+            const data = {
+                artistName: form.elements['artist-name'].value,
+                email: emailValue, 
+                soundcloudLink: soundcloudLink || 'N/A (File submitted)',
+                submittedFile: fileName,
+                message: form.elements['song-message'].value,
+                submittedAt: serverTimestamp(),
+                submitterId: userId,
+            };
+
+            try {
+                await addDoc(collection(db, getPublicDataPath('demo_submissions')), data);
+                showMessage("Demo submitted successfully! We will be in touch.", 'success');
+                form.reset();
+            } catch (error) {
+                console.error("Error submitting demo:", error);
+                showMessage("Failed to submit demo. Check console for details.", 'error');
+            }
+        }
+
+        function renderCommunication() {
+            const contentArea = document.getElementById('content-area');
+            contentArea.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8 uppercase border-b pb-2 scroll-reveal" style="border-color: var(--primary-color);">COMMUNICATION // Get In Touch</h2>
+                <p class="mb-6 max-w-2xl mx-auto scroll-reveal" style="color: var(--text-color); opacity: 0.7;">Your message details (Name, Email, and Message) will be sent to the label admin.</p>
+                <form id="contact-form" class="space-y-6 max-w-2xl mx-auto p-6 border rounded-lg scroll-reveal" style="border-color: var(--primary-color);">
+                    <div>
+                        <label for="contact-name" class="block text-sm font-medium mb-1 glow-on-hover">Your Name</label>
+                        <input type="text" id="contact-name" name="contact-name" required class="w-full p-3 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                    </div>
+                    <div>
+                        <label for="contact-email" class="block text-sm font-medium mb-1 glow-on-hover">Your Email</label>
+                        <input type="email" id="contact-email" name="contact-email" required class="w-full p-3 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                    </div>
+                    <div>
+                        <label for="contact-message" class="block text-sm font-medium mb-1 glow-on-hover">Your Message</label>
+                        <textarea id="contact-message" name="contact-message" rows="4" required class="w-full p-3 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);"></textarea>
+                    </div>
+                    <button type="submit" class="btn-style w-full mt-4">SEND MESSAGE</button>
+                </form>
+            `;
+            document.getElementById('contact-form').addEventListener('submit', handleContactSubmission);
+        }
+
+        async function handleContactSubmission(event) {
+            event.preventDefault();
+            if (!isAuthReady) return showMessage("App is still connecting to the server. Please wait.", 'info');
+
+            const form = event.target;
+            const data = {
+                name: form.elements['contact-name'].value,
+                email: form.elements['contact-email'].value,
+                message: form.elements['contact-message'].value,
+                submittedAt: serverTimestamp(),
+                submitterId: userId,
+            };
+
+            try {
+                await addDoc(collection(db, getPublicDataPath('contact_messages')), data);
+                showMessage("Message sent successfully. We'll respond soon.", 'success');
+                form.reset();
+            } catch (error) {
+                console.error("Error submitting contact form:", error);
+                showMessage("Failed to submit message. Check console for details.", 'error');
+            }
+        }
+
+        function renderArtists() {
+            const contentArea = document.getElementById('content-area');
+            contentArea.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8 uppercase border-b pb-2 scroll-reveal" style="border-color: var(--primary-color);">ARTIST // Roster</h2>
+                <div id="artist-list" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <p class="col-span-full text-center" style="color: var(--text-color); opacity: 0.7;">Loading artists...</p>
+                </div>
+                ${isAdminMode ? `
+                    <div class="mt-12 pt-8 border-t scroll-reveal" style="border-color: var(--primary-color);">
+                        <h3 class="text-xl font-bold mb-4 uppercase">Admin: Add New Artist</h3>
+                        <form id="add-artist-form" class="space-y-4 p-4 border rounded-lg" style="border-color: var(--primary-color);">
+                            <input type="text" name="name" placeholder="Artist Name" required class="w-full p-2 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                            <input type="url" name="imageUrl" placeholder="Paste Direct Link to Hosted Image (e.g., Imgur URL)" class="w-full p-2 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                            <p class="text-xs italic text-red-400">*Upload Warning: Images must be hosted externally (e.g., Imgur, GitHub) and the public URL pasted above, as direct file storage is not supported.*</p>
+                            <input type="url" name="link" placeholder="External Link (Spotify, YouTube, etc.)" required class="w-full p-2 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                            <button type="submit" class="btn-style w-full">ADD ARTIST</button>
+                        </form>
+                    </div>
+                ` : ''}
+            `;
+            
+            if (isAuthReady) {
+                listenToArtists();
+                if (isAdminMode) {
+                    document.getElementById('add-artist-form').addEventListener('submit', handleAddArtist);
+                }
+            }
+        }
+
+        function listenToArtists() {
+            const artistList = document.getElementById('artist-list');
+            const path = getAdminDataPath('roster');
+            if (!path) return;
+
+            onSnapshot(collection(db, path), (snapshot) => {
+                const artists = [];
+                snapshot.forEach(doc => {
+                    artists.push({ id: doc.id, ...doc.data() });
+                });
+                renderArtistList(artists, artistList);
+            }, (error) => {
+                console.error("Error listening to artists:", error);
+                artistList.innerHTML = `<p class="col-span-full text-center text-red-500">Error loading artists: ${error.message}</p>`;
+            });
+        }
+
+        function renderArtistList(artists, container) {
+            if (artists.length === 0) {
+                container.innerHTML = `<p class="col-span-full text-center" style="color: var(--text-color); opacity: 0.7;">No artists on the roster yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = artists.map(artist => `
+                <div class="group border rounded-lg transition duration-300 hover:shadow-xl scroll-reveal" style="border-color: var(--primary-color); background-color: var(--bg-color); color: var(--text-color);">
+                    <a href="${artist.link}" target="_blank" rel="noopener noreferrer" class="block">
+                        <div class="aspect-square w-full overflow-hidden">
+                            <img src="${artist.imageUrl || 'https://placehold.co/400x400/000000/FFFFFF?text=ARTIST+IMAGE'}" 
+                                onerror="this.onerror=null;this.src='https://placehold.co/400x400/000000/FFFFFF?text=ARTIST+IMAGE';"
+                                alt="${artist.name}" 
+                                class="object-cover w-full h-full transition duration-500 group-hover:scale-105">
+                        </div>
+                        <div class="p-4">
+                            <h3 class="text-xl font-bold uppercase mb-1 group-hover:underline glow-on-hover">${artist.name}</h3>
+                            <p class="text-sm italic mb-2">${artist.link.includes('spotify.com') ? 'SPOTIFY' : (artist.link.includes('youtube.com') ? 'YOUTUBE' : 'EXTERNAL LINK')}</p>
+                        </div>
+                    </a>
+                    ${isAdminMode ? `
+                        <div class="p-4 pt-0 flex space-x-2">
+                            <button onclick="deleteArtist('${artist.id}')" class="text-xs text-red-500 hover:text-red-700">Delete</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        async function handleAddArtist(event) {
+            event.preventDefault();
+            if (!isAdminMode) return showMessage("You are not in Admin Mode.", 'error');
+
+            const form = event.target;
+            const newArtist = {
+                name: form.elements.name.value,
+                imageUrl: form.elements.imageUrl.value,
+                link: form.elements.link.value,
+                createdAt: serverTimestamp()
+            };
+
+            try {
+                await addDoc(collection(db, getAdminDataPath('roster')), newArtist);
+                showMessage("Artist added successfully.", 'success');
+                form.reset();
+            } catch (error) {
+                console.error("Error adding artist:", error);
+                showMessage("Failed to add artist.", 'error');
+            }
+        }
+
+        async function deleteArtist(artistId) {
+            if (!isAdminMode) return showMessage("You are not in Admin Mode.", 'error');
+
+            try {
+                await deleteDoc(doc(db, getAdminDataPath('roster'), artistId));
+                showMessage("Artist deleted.", 'info');
+            } catch (error) {
+                console.error("Error deleting artist:", error);
+                showMessage("Failed to delete artist.", 'error');
+            }
+        }
+
+        function renderReleases() {
+            const contentArea = document.getElementById('content-area');
+            contentArea.innerHTML = `
+                <h2 class="text-3xl font-bold mb-8 uppercase border-b pb-2 scroll-reveal" style="border-color: var(--primary-color);">RELEASES // Discography</h2>
+                <div id="releases-list" class="grid grid-cols-1 md:grid-cols-3 gap-8">
+                    <p class="col-span-full text-center" style="color: var(--text-color); opacity: 0.7;">Loading releases...</p>
+                </div>
+                ${isAdminMode ? `
+                    <div class="mt-12 pt-8 border-t scroll-reveal" style="border-color: var(--primary-color);">
+                        <h3 class="text-xl font-bold mb-4 uppercase">Admin: Add New Release</h3>
+                        <form id="add-release-form" class="space-y-4 p-4 border rounded-lg" style="border-color: var(--primary-color);">
+                            <input type="text" name="title" placeholder="Song/EP Title" required class="w-full p-2 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                            <input type="text" name="artist" placeholder="Artist Name" required class="w-full p-2 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                            <input type="url" name="imageUrl" placeholder="Paste Direct Link to Hosted Cover Art" class="w-full p-2 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                            <p class="text-xs italic text-red-400">*Upload Warning: Images must be hosted externally (e.g., Imgur, GitHub) and the public URL pasted above, as direct file storage is not supported.*</p>
+                            <input type="url" name="link" placeholder="Streaming Link (Spotify, SoundCloud, YouTube, etc.)" required class="w-full p-2 focus:outline-none focus:ring-1 rounded-none" style="background-color: var(--bg-color); color: var(--text-color); border: 1px solid var(--primary-color); focus-ring-color: var(--primary-color);">
+                            <button type="submit" class="btn-style w-full">ADD RELEASE</button>
+                        </form>
+                    </div>
+                ` : ''}
+            `;
+            
+            if (isAuthReady) {
+                listenToReleases();
+                if (isAdminMode) {
+                    document.getElementById('add-release-form').addEventListener('submit', handleAddRelease);
+                }
+            }
+        }
+
+        function listenToReleases() {
+            const releasesList = document.getElementById('releases-list');
+            const path = getAdminDataPath('releases');
+            if (!path) return;
+
+            onSnapshot(collection(db, path), (snapshot) => {
+                const releases = [];
+                snapshot.forEach(doc => {
+                    releases.push({ id: doc.id, ...doc.data() });
+                });
+                renderReleasesList(releases, releasesList);
+            }, (error) => {
+                console.error("Error listening to releases:", error);
+                releasesList.innerHTML = `<p class="col-span-full text-center text-red-500">Error loading releases: ${error.message}</p>`;
+            });
+        }
+
+        function renderReleasesList(releases, container) {
+            if (releases.length === 0) {
+                container.innerHTML = `<p class="col-span-full text-center" style="color: var(--text-color); opacity: 0.7;">No releases posted yet.</p>`;
+                return;
+            }
+
+            container.innerHTML = releases.map(release => `
+                <div class="group border rounded-lg transition duration-300 hover:shadow-xl scroll-reveal" style="border-color: var(--primary-color); background-color: var(--bg-color); color: var(--text-color);">
+                    <a href="${release.link}" target="_blank" rel="noopener noreferrer" class="block">
+                        <div class="aspect-square w-full overflow-hidden">
+                            <img src="${release.imageUrl || 'https://placehold.co/400x400/000000/FFFFFF?text=COVER+ART'}" 
+                                onerror="this.onerror=null;this.src='https://placehold.co/400x400/000000/FFFFFF?text=COVER+ART';"
+                                alt="${release.title} cover art" 
+                                class="object-cover w-full h-full transition duration-500 group-hover:scale-105">
+                        </div>
+                        <div class="p-4">
+                            <p class="text-lg font-bold uppercase group-hover:underline glow-on-hover">${release.title}</p>
+                            <p class="text-sm italic">${release.artist}</p>
+                        </div>
+                    </a>
+                    ${isAdminMode ? `
+                        <div class="p-4 pt-0 flex space-x-2">
+                            <button onclick="deleteRelease('${release.id}')" class="text-xs text-red-500 hover:text-red-700">Delete</button>
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+        }
+
+        async function handleAddRelease(event) {
+            event.preventDefault();
+            if (!isAdminMode) return showMessage("You are not in Admin Mode.", 'error');
+
+            const form = event.target;
+            const newRelease = {
+                title: form.elements.title.value,
+                artist: form.elements.artist.value,
+                imageUrl: form.elements.imageUrl.value,
+                link: form.elements.link.value,
+                createdAt: serverTimestamp()
+            };
+
+            try {
+                await addDoc(collection(db, getAdminDataPath('releases')), newRelease);
+                showMessage("Release added successfully.", 'success');
+                form.reset();
+            } catch (error) {
+                console.error("Error adding release:", error);
+                showMessage("Failed to add release.", 'error');
+            }
+        }
+
+        async function deleteRelease(releaseId) {
+            if (!isAdminMode) return showMessage("You are not in Admin Mode.", 'error');
+
+            try {
+                await deleteDoc(doc(db, getAdminDataPath('releases'), releaseId));
+                showMessage("Release deleted.", 'info');
+            } catch (error) {
+                console.error("Error deleting release:", error);
+                showMessage("Failed to delete release.", 'error');
+            }
+        }
+
+        // --- Event Listeners and Initial Setup ---
+
+        document.addEventListener('DOMContentLoaded', () => {
+            loadMode();
+            initializeAppAndAuth();
+
+            // Set up navigation listeners
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    navigateTo(e.target.dataset.view);
+                });
+            });
+            
+            // Admin Mode Toggle Listener
+            document.getElementById('admin-mode-toggle').addEventListener('change', (e) => {
+                isAdminMode = e.target.checked;
+                document.getElementById('admin-status').textContent = isAdminMode ? 'ADMIN' : 'VIEWER';
+                showMessage(`Admin Mode: ${isAdminMode ? 'ENABLED' : 'DISABLED'}. Reloading view.`, 'info');
+                // Re-render the current view to show/hide admin controls
+                navigateTo(currentView); 
+           // --- REPLACE THESE WITH YOUR ACTUAL FIREBASE VALUES ---
+const appId = 'YOUR_FIREBASE_PROJECT_ID'; 
+const firebaseConfig = {
+    apiKey: "YOUR_API_KEY_HERE",
+    authDomain: "YOUR_PROJECT_ID.firebaseapp.com",
+    projectId: "YOUR_PROJECT_ID",
+    // Include other keys (storageBucket, messagingSenderId, appId)
+    // Example: storageBucket: "your-project-id.appspot.com",
+    //          appId: "1:..."
+};
+const initialAuthToken = null; // Use null to force anonymous sign-in in a live environment.
+// --- END REPLACE BLOCK ---
+            });
+        });
+    </script>
+</body>
+</html>
